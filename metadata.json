@@ -1,0 +1,6 @@
+{
+  "name": "XVIDEO APP",
+  "description": "Secure remote device management console with authorized screen sharing, permission-gated remote control, Telegram bot integration, encrypted pairing, and live access logs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

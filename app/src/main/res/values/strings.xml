@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">XVIDEO APP</string>
+    <string name="app_tagline">Encrypted Remote Device Console</string>
+    <string name="accessibility_service_label">XVIDEO Remote Control</string>
+    <string name="accessibility_service_summary">Authorized remote gestures &amp; navigation</string>
+    <string name="accessibility_service_description">Executes remote gestures and system navigation commands (Home, Back, Recents) strictly when enabled by the device owner inside XVIDEO APP. Never reads screen passwords or window content.</string>
+    <string name="notification_channel_remote_name">Remote Access Status</string>
+    <string name="notification_channel_remote_desc">Persistent alert displayed whenever screen sharing or remote access is active.</string>
+    <string name="notification_channel_alerts_name">Security &amp; Bot Alerts</string>
+    <string name="notification_channel_alerts_desc">Alerts for pairing requests, consent changes, and Telegram bot commands.</string>
+    <string name="notification_sharing_title">XVIDEO APP · Screen Sharing Active</string>
+    <string name="notification_sharing_text">Your screen is actively shared with your authorized session. Tap Stop to end immediately.</string>
+    <string name="notification_action_stop">Stop Sharing</string>
+    <string name="nav_dashboard">Console</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_permissions">Consent</string>
+    <string name="nav_bot_logs">Bot &amp; Logs</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+</resources>

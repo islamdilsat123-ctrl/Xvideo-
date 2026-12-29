@@ -1,0 +1,218 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.androidVersion is string && data.androidVersion.size() >= 1 && data.androidVersion.size() <= 40 &&
+        data.pairingCode is string && data.pairingCode.size() >= 6 && data.pairingCode.size() <= 16 &&
+        data.sessionFingerprint is string && data.sessionFingerprint.size() >= 8 && data.sessionFingerprint.size() <= 128 &&
+        data.pairingStatus in ['PENDING', 'PAIRED', 'DISCONNECTED'] &&
+        data.connectionState in ['ONLINE', 'OFFLINE'] &&
+        data.screenSharing is bool &&
+        data.remoteControlEnabled is bool &&
+        data.screenCaptureGranted is bool &&
+        data.accessibilityGranted is bool &&
+        data.notificationGranted is bool &&
+        data.batteryBypassGranted is bool &&
+        data.batteryPercent is int && data.batteryPercent >= 0 && data.batteryPercent <= 100 &&
+        data.batteryCharging is bool &&
+        data.networkType is string && data.networkType.size() >= 1 && data.networkType.size() <= 40 &&
+        data.encryptionCipher is string && data.encryptionCipher.size() >= 1 && data.encryptionCipher.size() <= 60 &&
+        data.localDevice is bool &&
+        isValidTimestamp(data.lastHeartbeatAt) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCommand(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.targetDeviceId is string && isValidId(data.targetDeviceId) &&
+        data.commandType in ['STATUS', 'START_SHARE', 'STOP_SHARE', 'CONNECTION_STATUS', 'DISCONNECT'] &&
+        data.source in ['DASHBOARD', 'TELEGRAM_BOT'] &&
+        data.status in ['PENDING', 'EXECUTED', 'DENIED', 'FAILED'] &&
+        data.resultMessage is string && data.resultMessage.size() <= 500 &&
+        data.actorLabel is string && data.actorLabel.size() >= 1 && data.actorLabel.size() <= 80 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAccessLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceId is string && data.deviceId.size() <= 128 &&
+        data.eventType in ['PAIRING', 'CONSENT', 'SCREEN_SHARE', 'COMMAND', 'TELEGRAM_BOT', 'SECURITY', 'DISCONNECT'] &&
+        data.severity in ['INFO', 'SUCCESS', 'WARN', 'ALERT'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300 &&
+        data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 80 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBotConfig(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.botUsername is string && data.botUsername.size() <= 80 &&
+        data.authorizedChatId is string && data.authorizedChatId.size() <= 40 &&
+        data.webhookUrl is string && data.webhookUrl.size() <= 300 &&
+        (data.webhookUrl.size() == 0 || data.webhookUrl.matches('^https://.*')) &&
+        data.pollingEnabled is bool &&
+        data.tokenConfigured is bool &&
+        isValidTimestamp(data.lastSyncAt) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/devices/{deviceId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(deviceId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(deviceId) &&
+        incoming().keys().hasAll([
+          'userId', 'deviceName', 'model', 'androidVersion', 'pairingCode',
+          'sessionFingerprint', 'pairingStatus', 'connectionState', 'screenSharing',
+          'remoteControlEnabled', 'screenCaptureGranted', 'accessibilityGranted',
+          'notificationGranted', 'batteryBypassGranted', 'batteryPercent',
+          'batteryCharging', 'networkType', 'encryptionCipher', 'localDevice',
+          'lastHeartbeatAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'deviceName', 'model', 'androidVersion', 'pairingCode',
+          'sessionFingerprint', 'pairingStatus', 'connectionState', 'screenSharing',
+          'remoteControlEnabled', 'screenCaptureGranted', 'accessibilityGranted',
+          'notificationGranted', 'batteryBypassGranted', 'batteryPercent',
+          'batteryCharging', 'networkType', 'encryptionCipher', 'localDevice',
+          'lastHeartbeatAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidDevice(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(deviceId) &&
+        isValidDevice(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().localDevice == existing().localDevice &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'deviceName', 'model', 'androidVersion', 'pairingCode',
+          'sessionFingerprint', 'pairingStatus', 'connectionState', 'screenSharing',
+          'remoteControlEnabled', 'screenCaptureGranted', 'accessibilityGranted',
+          'notificationGranted', 'batteryBypassGranted', 'batteryPercent',
+          'batteryCharging', 'networkType', 'encryptionCipher',
+          'lastHeartbeatAt', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(deviceId);
+    }
+
+    match /users/{userId}/commands/{commandId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(commandId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(commandId) &&
+        incoming().keys().hasAll([
+          'userId', 'targetDeviceId', 'commandType', 'source',
+          'status', 'resultMessage', 'actorLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'targetDeviceId', 'commandType', 'source',
+          'status', 'resultMessage', 'actorLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCommand(incoming(), userId);
+
+      // Terminal state lock: once EXECUTED, DENIED, or FAILED, command record cannot be rewritten
+      allow update: if isOwner(userId) &&
+        isValidId(commandId) &&
+        isValidCommand(incoming(), userId) &&
+        existing().status == 'PENDING' &&
+        incoming().userId == existing().userId &&
+        incoming().targetDeviceId == existing().targetDeviceId &&
+        incoming().commandType == existing().commandType &&
+        incoming().source == existing().source &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'resultMessage', 'actorLabel', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(commandId);
+    }
+
+    match /users/{userId}/access_logs/{logId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(logId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(logId) &&
+        incoming().keys().hasAll([
+          'userId', 'deviceId', 'eventType', 'severity', 'summary', 'actor', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'deviceId', 'eventType', 'severity', 'summary', 'actor', 'createdAt'
+        ]) &&
+        isValidAccessLog(incoming(), userId);
+
+      // Immutable append-only audit logs: disallow updates
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/bot_config/{configId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(configId);
+
+      allow create: if isOwner(userId) &&
+        configId == 'telegram' &&
+        incoming().keys().hasAll([
+          'userId', 'botUsername', 'authorizedChatId', 'webhookUrl',
+          'pollingEnabled', 'tokenConfigured', 'lastSyncAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'botUsername', 'authorizedChatId', 'webhookUrl',
+          'pollingEnabled', 'tokenConfigured', 'lastSyncAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidBotConfig(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        configId == 'telegram' &&
+        isValidBotConfig(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'botUsername', 'authorizedChatId', 'webhookUrl',
+          'pollingEnabled', 'tokenConfigured', 'lastSyncAt', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && configId == 'telegram';
+    }
+  }
+}

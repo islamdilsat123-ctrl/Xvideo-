@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "ManagedDevice": {
+      "title": "ManagedDevice",
+      "description": "An authorized Android device or paired controller registered under a user account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "deviceName": { "type": "string", "description": "Display name of the device." },
+        "model": { "type": "string", "description": "Device hardware model." },
+        "androidVersion": { "type": "string", "description": "Android OS release label." },
+        "pairingCode": { "type": "string", "description": "6-digit secure pairing code." },
+        "sessionFingerprint": { "type": "string", "description": "SHA-256 session fingerprint prefix." },
+        "pairingStatus": { "type": "string", "enum": ["PENDING", "PAIRED", "DISCONNECTED"] },
+        "connectionState": { "type": "string", "enum": ["ONLINE", "OFFLINE"] },
+        "screenSharing": { "type": "boolean" },
+        "remoteControlEnabled": { "type": "boolean" },
+        "screenCaptureGranted": { "type": "boolean" },
+        "accessibilityGranted": { "type": "boolean" },
+        "notificationGranted": { "type": "boolean" },
+        "batteryBypassGranted": { "type": "boolean" },
+        "batteryPercent": { "type": "integer" },
+        "batteryCharging": { "type": "boolean" },
+        "networkType": { "type": "string" },
+        "encryptionCipher": { "type": "string" },
+        "localDevice": { "type": "boolean" },
+        "lastHeartbeatAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "deviceName",
+        "model",
+        "androidVersion",
+        "pairingCode",
+        "sessionFingerprint",
+        "pairingStatus",
+        "connectionState",
+        "screenSharing",
+        "remoteControlEnabled",
+        "screenCaptureGranted",
+        "accessibilityGranted",
+        "notificationGranted",
+        "batteryBypassGranted",
+        "batteryPercent",
+        "batteryCharging",
+        "networkType",
+        "encryptionCipher",
+        "localDevice",
+        "lastHeartbeatAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RemoteCommand": {
+      "title": "RemoteCommand",
+      "description": "An authorized command dispatched from the dashboard or Telegram bot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetDeviceId": { "type": "string" },
+        "commandType": { "type": "string", "enum": ["STATUS", "START_SHARE", "STOP_SHARE", "CONNECTION_STATUS", "DISCONNECT"] },
+        "source": { "type": "string", "enum": ["DASHBOARD", "TELEGRAM_BOT"] },
+        "status": { "type": "string", "enum": ["PENDING", "EXECUTED", "DENIED", "FAILED"] },
+        "resultMessage": { "type": "string" },
+        "actorLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "targetDeviceId",
+        "commandType",
+        "source",
+        "status",
+        "resultMessage",
+        "actorLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccessLog": {
+      "title": "AccessLog",
+      "description": "Append-only audit record for pairings, consent changes, remote commands, and security events.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["PAIRING", "CONSENT", "SCREEN_SHARE", "COMMAND", "TELEGRAM_BOT", "SECURITY", "DISCONNECT"] },
+        "severity": { "type": "string", "enum": ["INFO", "SUCCESS", "WARN", "ALERT"] },
+        "summary": { "type": "string" },
+        "actor": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "deviceId",
+        "eventType",
+        "severity",
+        "summary",
+        "actor",
+        "createdAt"
+      ]
+    },
+    "BotConfig": {
+      "title": "BotConfig",
+      "description": "Per-user Telegram bot integration metadata. Raw bot tokens are stored only encrypted on-device in Android Keystore.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "botUsername": { "type": "string" },
+        "authorizedChatId": { "type": "string" },
+        "webhookUrl": { "type": "string" },
+        "pollingEnabled": { "type": "boolean" },
+        "tokenConfigured": { "type": "boolean" },
+        "lastSyncAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client must write FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "botUsername",
+        "authorizedChatId",
+        "webhookUrl",
+        "pollingEnabled",
+        "tokenConfigured",
+        "lastSyncAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/ManagedDevice" },
+      "description": "Devices owned and authorized by the signed-in user."
+    },
+    "/users/{userId}/commands/{commandId}": {
+      "schema": { "$ref": "#/entities/RemoteCommand" },
+      "description": "Authorized remote commands issued via dashboard or Telegram bot."
+    },
+    "/users/{userId}/access_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AccessLog" },
+      "description": "Append-only security and activity audit log."
+    },
+    "/users/{userId}/bot_config/{configId}": {
+      "schema": { "$ref": "#/entities/BotConfig" },
+      "description": "Telegram bot connection metadata without storing plaintext bot tokens."
+    }
+  }
+}
